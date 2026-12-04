@@ -1149,6 +1149,76 @@ button {
   border-bottom: 2px solid var(--term-line);
 }
 
+.legend-key {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: #fff1e6;
+  color: #c2410c;
+  font-weight: 700;
+}
+
+.legend-method {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: #f3e8ff;
+  color: #7c3aed;
+  font-weight: 700;
+}
+
+.lesson-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+
+.method-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.method-analogy {
+  border-color: #e9d5ff;
+  background: #f3e8ff;
+  color: #7c3aed;
+}
+
+.method-contrast {
+  border-color: #bbf7d0;
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.method-example {
+  border-color: #fed7aa;
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.method-visual {
+  border-color: #bfdbfe;
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.method-reasoning {
+  border-color: #fecdd3;
+  background: #ffe4e6;
+  color: #be123c;
+}
+
+.method-default {
+  border-color: #e0e7ff;
+  background: #eef2ff;
+  color: #3449c9;
+}
+
 .lesson-requirements {
   margin-top: 10px;
   padding: 7px 12px;
@@ -1209,6 +1279,28 @@ button {
   margin: 0;
   padding-left: 13px;
   border-left: 2px solid #d9e0f5;
+}
+
+.para-zh.para-primary {
+  padding-left: 0;
+  border-left: 0;
+  color: #263149;
+  font-size: 16px;
+  line-height: 1.95;
+}
+
+.para-zh.para-primary strong {
+  color: #2f46c7;
+}
+
+.key-point {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: #fff1e6;
+  color: #c2410c;
+  font-weight: 700;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 /* ---------- 正文中的轻量 Markdown ---------- */

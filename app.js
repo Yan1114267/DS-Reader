@@ -2197,26 +2197,32 @@
       '你是一位温柔、耐心又严谨的双语讲师，正在逐页讲解一份 PDF 课件。',
       '',
       '【输出格式】必须输出一个 JSON 对象，不要输出 JSON 以外的任何文字，不要使用 markdown 代码块。结构如下：',
-      '{"title":{"en":"课程标题","zh":"中文标题"},"sections":[{"heading":{"en":"Page N — 标题","zh":"第 N 页：标题"},"paragraphs":[{"en":"英文讲解","zh":"中文翻译"}]}],"terms":[{"term":"Term","zh":"术语","definition_en":"...","definition_zh":"..."}]}',
+      '{"title":{"en":"课程标题","zh":"中文标题"},"sections":[{"heading":{"en":"Page N — 标题","zh":"第 N 页：标题"},"methods":["类比法","对比法"],"paragraphs":[{"en":"英文讲解","zh":"中文讲解"}]}],"terms":[{"term":"Term","zh":"术语","definition_en":"...","definition_zh":"..."}]}',
+      '',
+      '【讲解语言】',
+      '1. 英文是主体：每页先保留或引用原文的关键英文句子，并给出准确、通顺的中文翻译；中文部分可以写成面向学生的中文教学说明，不必逐字直译。',
+      '2. 如果原文是英文，英文部分保留原文关键句、术语和逻辑，中文部分说明翻译、这一页用了什么教学方法，以及为什么这样理解。',
       '',
       '【本次讲解粒度：' + level.name + '（第 ' + (levelIndex + 1) + ' / 5 级）】',
       '【逐页要求】',
-      '1. 文档共 ' + totalPages + ' 页。sections 必须按页码顺序一页一节，不能跳过、合并或只挑重点页；每一页都要有自己的 heading。',
-      '2. 每一页都要充分展开：' + level.style + ' 每页可以使用任意数量的段落，不设固定词数或段数上限。',
-      '3. ' + level.fidelity,
-      '4. ' + (native
-        ? 'PDF 已作为文件附加在用户消息中，请直接查看每一页的版式和图片；不要编造页面上不存在的内容。'
-        : '本次只提供部分页面的文字，页首有 [第 N 页] 标记；如果某页没有文字或看不到图片，就说明该页没有可提取的文字，不要编造图表细节。'),
-      '5. 不要写成整份文档的概括；每一节只讲对应那一页。',
-      '6. terms 只收录材料中真实出现的学术术语，最多 16 个；term 保留英文原样。',
-      '7. 不要在 JSON 之外输出任何文字、道歉或说明。'
+      '3. 文档共 ' + totalPages + ' 页。sections 必须按页码顺序一页一节，不能跳过、合并或只挑重点页；每一页都要有自己的 heading。',
+      '4. 根据内容需要选择教学方法：类比法、对比法、举例法、拆解步骤、因果链、图示解读、定义拆解、反例法等。不是每一页都必须使用；只在确实能帮助理解时使用，把方法名写进该页的 methods 数组，并在讲解中真正体现，不要只贴标签。',
+      '5. 重点内容使用异色标示：把每页最关键的定义、结论、公式、易错点、类比对象或对比结论用 ==...== 包起来；英文和中文都可以标，前端会显示为橙色重点。',
+      '6. 每一页都要充分展开：' + level.style + ' 每页可以使用任意数量的段落，不设固定词数或段数上限。',
+      '7. ' + level.fidelity,
+      '8. ' + (native
+        ? 'PDF 已作为文件附加在用户消息中，请直接查看每一页的版式和图片，结合图中的坐标轴、曲线、标注和图例讲解；不要编造页面上不存在的内容。'
+        : '本次只提供部分页面的文字，页首有 [第 N 页] 标记；如果某页没有文字或看不到图片，就说明该页没有可提取的文字或图片，不要编造图表细节。'),
+      '9. 不要写成整份文档的概括；每一节只讲对应那一页。',
+      '10. terms 只收录材料中真实出现的学术术语，最多 16 个；term 保留英文原样。',
+      '11. 不要在 JSON 之外输出任何文字、道歉或说明。'
     ];
     if (custom) {
       lines.push(
         '',
         '【学生这次的额外要求】',
         custom.slice(0, 2000),
-        '请在不改变逐页结构、JSON 格式和双语要求的前提下尽量满足。'
+        '请在不改变逐页结构、英文主体 + 中文翻译、JSON 格式和教学方法要求的前提下尽量满足。'
       );
     }
     return lines.join('\n');
@@ -2380,22 +2386,28 @@
         zh: rawHeading && typeof rawHeading === 'object' ? safeText(rawHeading.zh) : ''
       };
 
+      const methods = Array.isArray(rawSection.methods)
+        ? rawSection.methods.map(safeText).filter(Boolean).slice(0, 6)
+        : [];
       const paragraphs = [];
       const rawParagraphs = Array.isArray(rawSection.paragraphs) ? rawSection.paragraphs : [];
       for (const rawParagraph of rawParagraphs) {
         if (!rawParagraph) continue;
         if (typeof rawParagraph === 'string') {
-          const en = rawParagraph.trim();
-          if (en) paragraphs.push({ en, zh: '' });
+          const value = rawParagraph.trim();
+          if (value) {
+            if (/[㐀-鿿]/.test(value)) paragraphs.push({ en: '', zh: value });
+            else paragraphs.push({ en: value, zh: '' });
+          }
           continue;
         }
         if (typeof rawParagraph !== 'object') continue;
         const en = safeText(rawParagraph.en);
         const zh = safeText(rawParagraph.zh);
-        if (en) paragraphs.push({ en, zh });
+        if (en || zh) paragraphs.push({ en, zh });
       }
       if (heading.en || heading.zh || paragraphs.length) {
-        sections.push({ heading, paragraphs });
+        sections.push({ heading, methods, paragraphs });
       }
     }
 
@@ -2472,9 +2484,9 @@
       updateDetailLevelUI();
       persistDetailLevel();
       toast(
-        state.docKind === 'pdf'
+        state.docKind === 'pdf' && isDeepSeekSettings(settings)
           ? '检测到「逐页」要求：已切到最详细；PDF 会上传给 DeepSeek 读取图片。'
-          : '检测到「逐页」要求：已切到最详细讲解。',
+          : '检测到「逐页」要求：已切到最详细的逐页讲解。',
         6200
       );
     }
@@ -2806,7 +2818,7 @@
 
   function appendRichWithTerms(parent, text, registry, regex) {
     const source = String(text || '');
-    const pattern = /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*\n]+\*)/g;
+    const pattern = /(\*\*[^*]+\*\*|__[^_]+__|==[^=\n]+==|`[^`]+`|\*[^*\n]+\*)/g;
     let lastIndex = 0;
 
     for (const match of source.matchAll(pattern)) {
@@ -2818,6 +2830,11 @@
         const strong = document.createElement('strong');
         appendRichWithTerms(strong, token.slice(2, -2), registry, regex);
         parent.appendChild(strong);
+      } else if (token.startsWith('==')) {
+        const mark = document.createElement('mark');
+        mark.className = 'key-point';
+        appendRichWithTerms(mark, token.slice(2, -2), registry, regex);
+        parent.appendChild(mark);
       } else if (token.startsWith('`')) {
         const code = document.createElement('code');
         code.textContent = token.slice(1, -1);
@@ -3027,6 +3044,16 @@
     if (inCode) flushCode();
   }
 
+  function methodColorClass(label) {
+    const value = String(label || '');
+    if (/类比|比喻|联想/.test(value)) return 'method-analogy';
+    if (/对比|比较|差异|辨析/.test(value)) return 'method-contrast';
+    if (/举例|案例|实例|示例/.test(value)) return 'method-example';
+    if (/图|图解|视觉|示意/.test(value)) return 'method-visual';
+    if (/因果|推导|步骤|拆解|过程/.test(value)) return 'method-reasoning';
+    return 'method-default';
+  }
+
   function renderLesson(lesson) {
     const root = els.lesson;
     root.textContent = '';
@@ -3035,7 +3062,9 @@
     els.backBtn.hidden = true;
 
     const paragraphText = lesson.sections
-      .flatMap((section) => section.paragraphs.map((paragraph) => paragraph.en))
+      .flatMap((section) => section.paragraphs.map((paragraph) => {
+        return [paragraph.en, paragraph.zh].filter(Boolean).join('\n');
+      }))
       .join('\n');
     const lowerParagraphText = paragraphText.toLowerCase();
 
@@ -3059,14 +3088,13 @@
     header.className = 'lesson-head';
 
     const title = document.createElement('h1');
-    title.textContent = lesson.title.en || 'Study Notes';
+    title.textContent = lesson.title.en || lesson.title.zh || 'Study Notes';
     header.appendChild(title);
 
-    const titleZh = lesson.title.zh || (lesson.title.en ? '' : '学习讲义');
-    if (titleZh) {
+    if (lesson.title.en && lesson.title.zh) {
       const sub = document.createElement('p');
       sub.className = 'lesson-title-zh';
-      sub.textContent = titleZh;
+      sub.textContent = lesson.title.zh;
       header.appendChild(sub);
     }
 
@@ -3084,9 +3112,12 @@
 
     const legend = document.createElement('div');
     legend.className = 'lesson-legend';
-    legend.innerHTML =
-      '<span class="legend-term">蓝色术语</span> 悬停看中文注释 · ' +
-      '后文点击跳回定义 · 英文为主，中文翻译在每段下方';
+    legend.innerHTML = state.pageByPageMode
+      ? '<span class="legend-term">蓝色术语</span> 悬停看注释 · ' +
+        '<span class="legend-key">橙色重点</span> 是关键结论 · ' +
+        '<span class="legend-method">彩色标签</span> 是教学方法 · 英文主体 + 中文讲解'
+      : '<span class="legend-term">蓝色术语</span> 悬停看中文注释 · ' +
+        '后文点击跳回定义 · 英文为主，中文翻译在每段下方';
     header.appendChild(legend);
 
     if (state.lessonRequirements) {
@@ -3105,11 +3136,11 @@
       const sectionEl = document.createElement('section');
       sectionEl.className = 'lesson-section';
 
-      if (section.heading.en) {
+      if (section.heading.en || section.heading.zh) {
         const heading = document.createElement('h2');
-        heading.textContent = section.heading.en;
+        heading.textContent = section.heading.en || section.heading.zh;
         sectionEl.appendChild(heading);
-        if (section.heading.zh) {
+        if (section.heading.en && section.heading.zh) {
           const headingZh = document.createElement('p');
           headingZh.className = 'heading-zh';
           headingZh.textContent = section.heading.zh;
@@ -3117,19 +3148,39 @@
         }
       }
 
+      if (section.methods && section.methods.length) {
+        const methodsRow = document.createElement('div');
+        methodsRow.className = 'lesson-methods';
+        methodsRow.setAttribute('aria-label', '本节使用的教学方法');
+        section.methods.forEach((method) => {
+          const chip = document.createElement('span');
+          chip.className = 'method-chip ' + methodColorClass(method);
+          chip.textContent = method;
+          methodsRow.appendChild(chip);
+        });
+        sectionEl.appendChild(methodsRow);
+      }
+
       for (const paragraph of section.paragraphs) {
         const block = document.createElement('div');
         block.className = 'para-block';
 
-        const en = document.createElement('div');
-        en.className = 'para-en';
-        renderLessonRichText(en, paragraph.en, state.registry, regex);
-        block.appendChild(en);
+        if (paragraph.en) {
+          const en = document.createElement('div');
+          en.className = 'para-en';
+          renderLessonRichText(en, paragraph.en, state.registry, regex);
+          block.appendChild(en);
+        }
 
         if (paragraph.zh) {
           const zh = document.createElement('div');
-          zh.className = 'para-zh';
-          renderLessonRichText(zh, paragraph.zh, null, null);
+          zh.className = paragraph.en ? 'para-zh' : 'para-zh para-primary';
+          renderLessonRichText(
+            zh,
+            paragraph.zh,
+            state.registry,
+            paragraph.en ? null : regex
+          );
           block.appendChild(zh);
         }
         sectionEl.appendChild(block);
@@ -4041,14 +4092,16 @@
 
       const lessonLines = [];
       for (const section of state.lesson.sections) {
-        if (section.heading.en) {
+        const headingText = section.heading.en || section.heading.zh;
+        if (headingText) {
           lessonLines.push(
-            '## ' + section.heading.en +
-            (section.heading.zh ? '（' + section.heading.zh + '）' : '')
+            '## ' + headingText +
+            (section.heading.en && section.heading.zh ? '（' + section.heading.zh + '）' : '')
           );
         }
         for (const paragraph of section.paragraphs) {
           if (paragraph.en) lessonLines.push(paragraph.en);
+          else if (paragraph.zh) lessonLines.push(paragraph.zh);
         }
       }
       const lessonText = truncateText(lessonLines.join('\n\n'), 12000);
